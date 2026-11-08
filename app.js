@@ -38,7 +38,16 @@
     }
     $("sel-b").value = "";
     $("foot-meta").textContent =
-      `収録: ${DATA.length}自治体 × ${ITEMS.length}項目 · データ取得: ${DATA[0]?.collected_at ?? "—"} · 制度の適用可否は必ず自治体窓口でご確認ください。`;
+      `収録: ${DATA.length}自治体 × ${ITEMS.length}項目 · データ取得: ${collectedLabel()} · 制度の適用可否は必ず自治体窓口でご確認ください。`;
+  }
+
+  // 取得日は自治体ごとに異なりうる。先頭1件の日付を全体の取得日として名乗らない（監査 A10）。
+  // 1種類ならその日付、複数なら最古〜最新の期間を出す。各自治体の取得日は出典欄に個別に出る。
+  function collectedLabel() {
+    const dates = [...new Set(DATA.map((m) => m.collected_at).filter((d) => typeof d === "string" && d))].sort();
+    if (!dates.length) return "—";
+    if (dates.length === 1) return dates[0];
+    return `${dates[0]}〜${dates[dates.length - 1]}（自治体により異なります。各出典に記載）`;
   }
 
   function amountOf(item, def) {
@@ -182,6 +191,8 @@
     if (a.id === b.id) { note.textContent = "同じ街どうしは比較できません。別の街を選んでください。"; return; }
     note.textContent = "";
     render(a, b);
+    // キーボード・読み上げ利用者が結果に移れるよう、見出しへフォーカスを移す（スクロールは従来どおり）
+    $("karte-title").focus({ preventScroll: true });
     $("karte").scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
